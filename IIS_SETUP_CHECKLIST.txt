@@ -1,0 +1,15 @@
+CHECKLIST CAI DAT IIS + ACCESS - KB8 SMART ACCOUNTANT
+
+[ ] Cai IIS va tinh nang ASP (Classic ASP)
+[ ] Cai Microsoft Access Database Engine 2016 32-bit (ACE OLEDB 12.0)
+[ ] Giai nen website vao C:\inetpub\wwwroot\KB8_SMART_ACCOUNTANT
+[ ] Tao C:\KBN8Data va copy KBNN_KPI_KV8.accdb vao do
+[ ] Sua ACCDB_PATH_ABS trong asp_api\config.asp
+[ ] Tao Application Pool KB8_AccessPool, No Managed Code, 32-bit=True
+[ ] Tao IIS Application va gan pool
+[ ] Cap Modify cho IIS AppPool\KB8_AccessPool tren C:\KBN8Data
+[ ] Truy cap /asp_api/ping.asp va nhan ok=true
+[ ] Dang nhap bang tai khoan da seed
+[ ] Thu tao/lưu 1 dong diem va kiem tra bang MonthlyScoreLines
+[ ] Thu dang xuat/dang nhap lai
+[ ] Doi mat khau mau va thiet lap sao luu

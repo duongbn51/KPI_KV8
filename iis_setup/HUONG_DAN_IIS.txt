@@ -1,0 +1,29 @@
+HUONG DAN TRIEN KHAI TREN IIS + CLASSIC ASP + MS ACCESS (KBNN KPI KV8)
+=======================================================================
+
+Sau khi tai ma nguon ve may chu Windows (IIS), thu muc webapp\ da co du:
+- Giao dien web moi: index.html, css\, js\, assets\, web.config
+- Code Classic ASP moi & cap nhat: asp_api\
+- Script cap nhat file Access (.accdb): iis_setup\
+
+Cac buoc thuc hien tren may chu IIS:
+
+Buoc 1: Chep file len thu muc web cua IIS
+  1. Sao chep toan bo noi dung ben trong thu muc webapp\ vao thu muc site IIS cua ban
+     (vi du: C:\inetpub\wwwroot\kbn_kpi_kv8_app\).
+  2. Luu y giu lai (hoac kiem tra) dong ACCDB_PATH_ABS trong file asp_api\config.asp
+     sao cho dung duong dan file KBNN_KPI_KV8.accdb dang chay tren may chu cua ban
+     (mac dinh: C:\inetpub\wwwroot\kbn_kpi_kv8_app\App_data\KBNN_KPI_KV8.accdb).
+  3. Dam bao thu muc App_data\ duoc cap quyen Modify/Write cho tai khoan Application Pool (IIS_IUSRS).
+
+Buoc 2: Cap nhat cau truc file KBNN_KPI_KV8.accdb
+  Mo Command Prompt (Run as Administrator) tai thu muc iis_setup\ va chay lenh 32-bit:
+    C:\Windows\SysWOW64\cscript.exe update_access_kb8.vbs "C:\inetpub\wwwroot\kbn_kpi_kv8_app\App_data\KBNN_KPI_KV8.accdb"
+  (Script tu dong sao luu file .accdb truoc khi them cot Evaluations.ChungJson va 2 bang
+   QuarterPlanDocs, WorkflowChecklists).
+
+Buoc 3: Kiem tra ket noi tren trinh duyet
+  Mo trinh duyet truy cap:
+    http://<ten-may-chu>/asp_api/test_conn.asp
+  Neu ca 4 bang (MonthlyScoreLines, Evaluations, QuarterPlanDocs, WorkflowChecklists) va cot
+  Evaluations.ChungJson deu bao "san sang", he thong da hoat dong hoan chinh tren IIS + Access!

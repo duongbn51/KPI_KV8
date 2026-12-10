@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KBNN KV VIII · Hệ thống KPI & VTVL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/kb8-redesign.css">
+    <style>
+    /* Ngăn tràn ngang ở khung chính và khu vực nội dung */
+    .app-shell,
+    .main,
+    .content,
+    #tab-monthly {
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: clip;
+    }
+
+    /* Cho phép thanh nút bấm và bộ lọc tự xuống dòng, luôn thấy nút Lưu tháng */
+    #tab-monthly .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+    }
+
+    #tab-monthly .toolbar .spacer {
+      display: none;
+    }
+
+    /* Thu gọn độ rộng tối thiểu của select lọc nếu màn hình hẹp */
+    #tab-monthly .toolbar select.form-control {
+      min-width: 130px;
+      max-width: 220px;
+      flex: 1 1 150px;
+    }
+
+    /* Cuộn ngang chỉ nằm trong .table-wrap, không đẩy toàn trang */
+    #tab-monthly .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<!-- LOGIN: split layout theo mẫu preview -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-brand-pane">
+    <div class="login-brand-top">
+      <div class="mark mark-logo"><svg class="logo-svg" viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg2)"/><path d="M14 28 L32 14 L50 28 Z" fill="#0c2340"/><rect x="16" y="28" width="32" height="3" rx="1" fill="#0c2340"/><rect x="18" y="32" width="5" height="16" rx="1" fill="#0c2340"/><rect x="29.5" y="32" width="5" height="16" rx="1" fill="#0c2340"/><rect x="41" y="32" width="5" height="16" rx="1" fill="#0c2340"/><rect x="15" y="48" width="34" height="4" rx="1.5" fill="#0c2340"/></svg></div>
+      <div class="titles">
+        <strong>KBNN Khu vực VIII</strong>
+        <span>Hệ thống KPI &amp; VTVL</span>
+      </div>
+    </div>
+    <div class="login-brand-body">
+      <div class="pill">Quý IV / 2026</div>
+      <h1>Đánh giá KPI theo vị trí việc làm, <em>chuẩn biểu mẫu</em> của ngành.</h1>
+      <p>Quản lý tập trung danh mục vị trí việc làm, phụ lục tiêu chí đánh giá và phiếu chấm điểm 02a/02b cho toàn khu vực. Xuất Excel có thể chỉnh sửa, in và lưu PDF trực tiếp.</p>
+      <div class="login-stats">
+        <div class="stat"><strong>15</strong><span>Vị trí việc làm</span></div>
+        <div class="stat"><strong id="loginCvCount">—</strong><span>Tiêu chí đánh giá</span></div>
+        <div class="stat"><strong>02a/02b</strong><span>Biểu mẫu chuẩn</span></div>
+      </div>
+    </div>
+    <div class="login-brand-foot">🛡 Phân quyền theo vai trò · nhật ký thao tác</div>
+  </div>
+  <div class="login-form-pane">
+    <div class="login-form-box">
+      <h2>Đăng nhập hệ thống</h2>
+      <p class="lead">Sử dụng tài khoản được cấp để chấm điểm và quản trị dữ liệu khu vực.</p>
+      <div class="field">
+        <label>Phòng / Đơn vị</label>
+        <select id="loginDept" class="form-control"></select>
+      </div>
+      <div class="field">
+        <label>Tên đăng nhập / Công chức <span id="loginOfficerCount" style="font-weight:500;text-transform:none;letter-spacing:0;color:#64748b"></span></label>
+        <select id="loginOfficer" class="form-control"></select>
+      </div>
+      <div class="login-preview-box">
+        <div class="n" id="previewName">—</div>
+        <div style="margin:4px 0"><span id="previewRole" class="badge badge-cm"></span></div>
+        <div id="previewTitle" class="muted" style="font-size:12px"></div>
+        <div id="previewDept" class="muted" style="font-size:12px"></div>
+      </div>
+      <div class="field">
+        <label>Mật khẩu</label>
+        <input type="password" id="loginPassword" class="form-control" value="123456" placeholder="Nhập mật khẩu" autocomplete="current-password">
+      </div>
+      <div id="loginError" class="alert alert-warn hidden"></div>
+      <button type="button" id="btnLogin" class="btn-login">Đăng nhập <span>→</span></button>
+      <div class="login-hint">
+        <span>Mật khẩu demo: <b>123456</b> · sysadmin: <b>admin@kv8</b></span>
+      </div>
+      <div class="login-samples">
+        <h4>Tài khoản mẫu</h4>
+        <div class="sample-grid">
+          <button type="button" class="sample-card" onclick="App.quickLogin('sysadmin')">
+            <strong>Quản trị chung</strong>
+            <span>Cấp quyền, import CSDL</span>
+            <code>sysadmin</code>
+          </button>
+          <button type="button" class="sample-card" onclick="App.quickLogin('truongphong')">
+            <strong>Lãnh đạo phòng</strong>
+            <span>Duyệt phiếu, xem phòng</span>
+            <code>truongphong</code>
+          </button>
+          <button type="button" class="sample-card" onclick="App.quickLogin('gdv1')">
+            <strong>Cán bộ, công chức</strong>
+            <span>Chấm điểm cá nhân</span>
+            <code>gdv1</code>
+          </button>
+          <button type="button" class="sample-card" onclick="App.quickLogin('admin')">
+            <strong>Giám đốc</strong>
+            <span>Mẫu 02a · hệ số 1,5</span>
+            <code>admin</code>
+          </button>
+        </div>
+      </div>
+      <div class="login-note"><b>Phiên bản kiểm thử - Bản quyền thuộc phòng HTGD&CNTT</b> </div>
+    </div>
+  </div>
+</div>
+
+<div id="appRoot" class="hidden">
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="mark mark-logo" title="KBNN KV VIII"><svg class="logo-svg" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg1)"/><path d="M14 28 L32 14 L50 28 Z" fill="#0c2340"/><rect x="16" y="28" width="32" height="3" rx="1" fill="#0c2340"/><rect x="18" y="32" width="5" height="16" rx="1" fill="#0c2340"/><rect x="29.5" y="32" width="5" height="16" rx="1" fill="#0c2340"/><rect x="41" y="32" width="5" height="16" rx="1" fill="#0c2340"/><rect x="15" y="48" width="34" height="4" rx="1.5" fill="#0c2340"/></svg></div>
+        <div class="brand-text">
+          <h1>KBNN Khu vực VIII</h1>
+          <p>Hệ thống KPI & VTVL</p>
+        </div>
+      </div>
+      <nav class="sidebar-nav" id="mainNav">
+        <div class="nav-group">
+          <div class="nav-section">Tổng quan</div>
+          <button type="button" class="nav-item" data-tab="dashboard" data-roles="ALL" onclick="App.switchTab('dashboard')">
+            <span class="nav-ico" aria-hidden="true">📊</span>
+            <span class="nav-label">Trung tâm điều hành</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="workflow" data-roles="ALL" onclick="App.switchTab('workflow')">
+            <span class="nav-ico" aria-hidden="true">🧭</span>
+            <span class="nav-label">Quy trình &amp; Tiến độ</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-section">Đánh giá KPI</div>
+          <button type="button" class="nav-item" data-tab="quarter-plan" data-roles="ALL" onclick="App.switchTab('quarter-plan')">
+            <span class="nav-ico" aria-hidden="true">🗓️</span>
+            <span class="nav-label">Kế hoạch Quý (M01/03)</span>
+          </button>
+          <button type="button" class="nav-item active" data-tab="monthly" data-roles="ALL" onclick="App.switchTab('monthly')">
+            <span class="nav-ico" aria-hidden="true">📋</span>
+            <span class="nav-label">Chấm điểm tháng (02a/02b)</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="quarter-res" data-roles="ALL" onclick="App.switchTab('quarter-res')">
+            <span class="nav-ico" aria-hidden="true">📌</span>
+            <span class="nav-label">Kết quả Quý (M02/04)</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="history" data-roles="ALL" onclick="App.switchTab('history')">
+            <span class="nav-ico" aria-hidden="true">🕒</span>
+            <span class="nav-label">Lịch sử chấm</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="reports" data-roles="ALL" onclick="App.switchTab('reports')">
+            <span class="nav-ico" aria-hidden="true">📄</span>
+            <span class="nav-label">Báo cáo &amp; xuất Excel</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="eval" data-roles="ALL" onclick="App.switchTab('eval')">
+            <span class="nav-ico" aria-hidden="true">📝</span>
+            <span class="nav-label">Phiếu Mẫu 01 (100đ)</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="mau03" data-roles="ALL" onclick="App.switchTab('mau03')">
+            <span class="nav-ico" aria-hidden="true">📑</span>
+            <span class="nav-label">Tổng hợp &amp; Trần 20%</span>
+          </button>
+        </div>
+
+        <div class="nav-group nav-group-leader">
+          <div class="nav-section nav-sec-leader" data-roles="DEPT_LD,REGION_LD,ADMIN,TCHC">Phê duyệt</div>
+          <button type="button" class="nav-item nav-leader" data-tab="approve" data-roles="DEPT_LD,REGION_LD,ADMIN" onclick="App.switchTab('approve')">
+            <span class="nav-ico" aria-hidden="true">✅</span>
+            <span class="nav-label">Duyệt &amp; nhận xét</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-section">Danh mục</div>
+          <button type="button" class="nav-item" data-tab="catalog" data-roles="ALL" onclick="App.switchTab('catalog')">
+            <span class="nav-ico" aria-hidden="true">📁</span>
+            <span class="nav-label">Vị trí việc làm &amp; CV</span>
+          </button>
+          <button type="button" class="nav-item" data-tab="officers" data-roles="ALL" onclick="App.switchTab('officers')">
+            <span class="nav-ico" aria-hidden="true">👥</span>
+            <span class="nav-label">Nhân sự</span>
+          </button>
+        </div>
+
+        <div class="nav-group nav-group-sys">
+          <div class="nav-section">Hệ thống</div>
+          <div class="nav-admin-group" id="navAdminGroup">
+            <button type="button" class="nav-item nav-parent" id="navAdminParent" onclick="App.toggleAdminMenu()">
+              <span class="nav-ico" aria-hidden="true">⚙️</span>
+              <span class="nav-label">Quản trị hệ thống</span>
+              <span class="badge-admin">ADMIN</span>
+              <span class="nav-chevron">▾</span>
+            </button>
+            <div class="nav-sub" id="navAdminSub">
+              <button type="button" class="nav-item nav-sub-item" data-tab="admin-depts" onclick="App.switchTab('admin-depts')">
+                <span class="nav-ico" aria-hidden="true">🏢</span>
+                <span class="nav-label">Phòng ban</span>
+              </button>
+              <button type="button" class="nav-item nav-sub-item" data-tab="admin-users" onclick="App.switchTab('admin-users')">
+                <span class="nav-ico" aria-hidden="true">👤</span>
+                <span class="nav-label">Người sử dụng</span>
+              </button>
+              <button type="button" class="nav-item nav-sub-item" data-tab="admin-tools" onclick="App.switchTab('admin-tools')">
+                <span class="nav-ico" aria-hidden="true">🧰</span>
+                <span class="nav-label">Công cụ &amp; dữ liệu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div class="sidebar-user">
+        <div class="av" id="sideAv">—</div>
+        <div class="meta">
+          <strong id="sideName">—</strong>
+          <span id="sideRole">—</span>
+        </div>
+        <button type="button" class="logout-btn" title="Đăng xuất" onclick="App.logout()" aria-label="Đăng xuất">
+          <span class="logout-ico">→</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;min-width:0">
+          <button type="button" class="btn-sidebar-toggle" id="btnSidebarToggle" title="Thu gọn / mở menu" onclick="App.toggleSidebar()" aria-label="Toggle menu">☰</button>
+          <div style="min-width:0">
+            <h2 id="pageTitle">Chấm điểm tháng</h2>
+            <p class="sub" id="pageSub">Mẫu 02a / 02b theo vị trí việc làm</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="chip" id="chipPeriod">Quý III / 2026</span>
+          <span class="chip ok" id="chipMode">Local</span>
+          <button class="btn btn-sm btn-command" type="button" onclick="KB8Command.open()" title="Tìm nhanh chức năng (Ctrl+K)">⌕ <span>Tìm nhanh</span> <kbd>Ctrl K</kbd></button>
+          <button class="btn btn-sm" onclick="App.openReport()">📄 In 02a/02b</button>
+          <button class="btn btn-sm btn-success" onclick="App.exportExcel()">📊 Excel 02a/02b</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="profile-card">
+          <div class="profile-row">
+            <div class="form-group"><label>Họ và tên</label><input id="pfName" class="form-control" readonly></div>
+            <div class="form-group"><label>Chức vụ</label><input id="pfRole" class="form-control" readonly></div>
+            <div class="form-group"><label>Đơn vị</label><input id="pfDept" class="form-control" readonly></div>
+            <div class="form-group" style="flex:1.4"><label>Chuyên môn / VTVL</label><input id="pfSpecialty" class="form-control" readonly></div>
+            <div class="form-group" style="flex:.4"><label>Năm</label>
+              <select id="pfYear" class="form-control" onchange="App.onPeriodChange()"></select>
+            </div>
+            <div class="form-group" style="flex:.4"><label>Quý</label>
+              <select id="pfQuarter" class="form-control" onchange="App.onPeriodChange()">
+                <option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex:.4"><label>Tháng</label>
+              <select id="pfMonth" class="form-control" onchange="App.onPeriodChange()">
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+                <option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- MONTHLY -->
+        <div id="tab-monthly" class="tab-pane active">
+          <div class="toolbar">
+            <strong id="mauLabel">Mẫu 02a/02b</strong>
+            <select id="filterPhong" class="form-control" style="width:auto;min-width:150px" onchange="App.onFilterPhong()"></select>
+            <select id="filterVTVL" class="form-control" style="width:auto;min-width:200px" onchange="App.onFilterVTVL()"></select>
+            <button class="btn btn-sm btn-primary" onclick="App.openWorkPicker()">＋ Chọn CV theo VTVL</button>
+            <button class="btn btn-sm btn-primary" onclick="App.openPl2Picker()">📚 Phụ lục II (theo Đề mục)</button>
+            <button class="btn btn-sm" onclick="App.openXlsxImport()">📥 Import Excel (.xlsx)</button>
+            <button class="btn btn-sm" onclick="App.clonePrevMonth()">⧉ Sao chép tháng trước</button>
+            <button class="btn btn-sm" onclick="App.openAutoBalanceModal()">⚖️ Cân đối điểm Quý</button>
+            <button class="btn btn-sm" onclick="App.addRow()">＋ Dòng trống</button>
+            <span class="spacer"></span>
+            <button class="btn btn-sm btn-success" onclick="App.saveMonth()">💾 Lưu tháng</button>
+            <button class="btn btn-sm btn-amber" onclick="App.submitMonthForReview()">⬆ Gửi cấp trên xem</button>
+          </div>
+          <div id="monthlyDocStrip" class="kb-doc-strip"></div>
+          <div id="leaderColStrip" class="kb-leader-batch hidden">
+            <span class="kb-meta-inline"><b>Áp dụng nhanh cột Lãnh đạo (02a)</b> cho tất cả dòng trong tháng:</span>
+            <label>KQ lĩnh vực (16) % <input id="batchLV" type="number" min="0" max="100" step="5" value="100" class="form-control num"></label>
+            <label>Tổ chức (17) % <input id="batchTC" type="number" min="0" max="100" step="5" value="100" class="form-control num"></label>
+            <label>Đoàn kết (18) % <input id="batchDK" type="number" min="0" max="100" step="5" value="100" class="form-control num"></label>
+            <button type="button" class="btn btn-sm btn-primary" onclick="App.applyLeaderBatchCols()">Áp dụng toàn tháng</button>
+          </div>
+          <div class="kpi-dashboard">
+            <div class="kpi-card score"><div class="kpi-card-label">Điểm tiêu chí tháng</div><div class="kpi-card-value" id="kpiScore">0</div><div class="kpi-card-sub">thang 100</div></div>
+            <div class="kpi-card"><div class="kpi-card-label">Số dòng</div><div class="kpi-card-value" id="kpiRows">0</div></div>
+            <div class="kpi-card"><div class="kpi-card-label">TB Số lượng</div><div class="kpi-card-value" id="kpiSL">—</div></div>
+            <div class="kpi-card"><div class="kpi-card-label">TB Chất lượng</div><div class="kpi-card-value" id="kpiCL">—</div></div>
+            <div class="kpi-card"><div class="kpi-card-label">TB Tiến độ</div><div class="kpi-card-value" id="kpiTD">—</div></div>
+            <div class="kpi-card score"><div class="kpi-card-label">Tổng hợp 30/70</div><div class="kpi-card-value" id="kpiTotal">0</div><div class="kpi-card-sub" id="kpiRank">—</div></div>
+          </div>
+          <div class="alert" id="wfStrip">Quy trình: <b>1</b> Tự chấm → <b>2</b> Trưởng phòng thẩm định → <b>3</b> TCCB rà soát → <b>4</b> Giám đốc phê duyệt & khóa sổ. Công thức chuẩn: <code>=IF(KHT&gt;0, 0, Điểm - Số lần×25%×Điểm)</code>, tổng hợp theo trọng số <code>Điểm Bộ tiêu chí</code>.</div>
+          <div class="table-wrap">
+            <table class="data kb-sheet-table" id="monthTable"><thead id="monthThead"></thead><tbody id="monthBody"></tbody><tfoot id="monthTfoot"></tfoot></table>
+          </div>
+        </div>
+
+        <div id="tab-history" class="tab-pane">
+          <div class="panel">
+            <div class="panel-hd"><div><h3>Lịch sử đã lưu</h3><p>Dữ liệu trên trình duyệt / Access</p></div>
+              <button class="btn btn-sm btn-success" onclick="App.exportExcel()">📊 Xuất Excel</button>
+            </div>
+            <div class="panel-bd">
+              <div class="table-wrap">
+                <table class="data">
+                  <thead><tr><th>STT</th><th>Tháng</th><th>VTVL</th><th>Công việc</th><th>Sản phẩm</th><th>Điểm gốc</th><th>Điểm dòng %</th><th>Lưu lúc</th></tr></thead>
+                  <tbody id="historyBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-dashboard" class="tab-pane">
+          <div id="dashHero"></div>
+          <div class="kpi-dashboard" id="dashCards"></div>
+          <div class="dash-grid">
+            <div class="panel">
+              <div class="panel-hd"><div><h3>Diễn biến điểm theo tháng</h3><p>Điểm tiêu chí (thang 100) các phiếu đã chấm</p></div></div>
+              <div class="panel-bd"><div class="bar-chart" id="dashBars"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><div><h3>Tiến độ chấm điểm</h3><p>Theo nhân sự trong đơn vị</p></div></div>
+              <div class="panel-bd"><div class="progress-list" id="dashProgress"></div></div>
+            </div>
+          </div>
+          <div class="dash-grid">
+            <div class="panel">
+              <div class="panel-hd"><div><h3>Xếp hạng theo đơn vị / cá nhân</h3><p>Điểm bình quân quý đang chọn</p></div></div>
+              <div class="panel-bd"><ul class="rank-list" id="dashRank"></ul></div>
+            </div>
+            <div class="panel">
+              <div class="panel-hd"><div><h3>Báo cáo nhanh</h3><p>Xuất biểu mẫu hành chính</p></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button class="btn btn-sm btn-success" onclick="App.exportExcel()">Excel 02a/02b</button>
+                  <button class="btn btn-sm btn-primary" onclick="App.switchTab('mau03')">Mẫu 03</button>
+                  <button class="btn btn-sm" onclick="App.switchTab('eval')">Mẫu 01</button>
+                </div>
+              </div>
+              <div class="panel-bd muted" id="dashQuickNote">Hoàn thành chấm tháng → Gửi duyệt → Tổng hợp Mẫu 03.</div>
+            </div>
+          </div>
+        </div>
+
+        
+        <!-- BÁO CÁO 02a/02b (theo preview /bao-cao) -->
+        <div id="tab-reports" class="tab-pane">
+          <div class="panel">
+            <div class="panel-hd">
+              <div>
+                <h3>📄 Báo cáo và xuất biểu mẫu 02a / 02b</h3>
+                <p>Xem trước đúng bố cục biểu mẫu, in hoặc lưu PDF; xuất Excel có thể chỉnh sửa nội dung và tính lại điểm.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-sm" onclick="App.printReportPreview()">🖨️ In / Lưu PDF</button>
+                <button class="btn btn-sm btn-primary" onclick="App.exportExcelFromReport()">📊 Xuất Excel</button>
+              </div>
+            </div>
+            <div class="panel-bd">
+              <div class="report-filters">
+                <div class="form-group">
+                  <label>Công chức / NLĐ</label>
+                  <select id="rptOfficer" class="form-control" onchange="App.renderReportPreview()"></select>
+                </div>
+                <div class="form-group" style="max-width:100px">
+                  <label>Năm</label>
+                  <select id="rptYear" class="form-control" onchange="App.renderReportPreview()"></select>
+                </div>
+                <div class="form-group" style="max-width:110px">
+                  <label>Quý</label>
+                  <select id="rptQuarter" class="form-control" onchange="App.renderReportPreview()">
+                    <option value="1">Quý I</option><option value="2">Quý II</option>
+                    <option value="3">Quý III</option><option value="4">Quý IV</option>
+                  </select>
+                </div>
+                <div class="report-badges" id="rptBadges"></div>
+              </div>
+              <div class="report-preview-wrap">
+                <div id="reportPreview" class="report-preview doc-official"></div>
+              </div>
+              <p class="muted" style="margin-top:12px;font-size:12px">Ghi chú: tệp Excel xuất ra giữ nguyên 19 cột (02a) hoặc 15 cột (02b), có thể chỉnh sửa trực tiếp trên Excel. Điểm quý được tính bằng trung bình cộng điểm các tháng trong quý.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-workflow" class="tab-pane">
+          <div id="workflowBody"></div>
+        </div>
+
+        <div id="tab-quarter-plan" class="tab-pane">
+          <div id="quarterPlanBody"></div>
+        </div>
+
+        <div id="tab-quarter-res" class="tab-pane">
+          <div id="quarterResultsBody"></div>
+        </div>
+
+        <div id="tab-approve" class="tab-pane">
+          <div id="approveBody"></div>
+        </div>
+
+        <div id="tab-eval" class="tab-pane">
+          <div id="evalBody"></div>
+        </div>
+
+        <!-- TỔNG HỢP ĐƠN VỊ & TRẦN 20% NĐ 335 -->
+        <div id="tab-mau03" class="tab-pane">
+          <div class="panel">
+            <div class="panel-hd">
+              <div>
+                <h3>Bảng tổng hợp KPI Quý &amp; Kiểm soát Trần 20% Xuất sắc (NĐ 335)</h3>
+                <p>Tổng hợp điểm 02a/02b, Mẫu 01 (100đ), điều kiện Trọng tâm / NQ 57-NQ/TW &amp; xếp hạng đơn vị</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <div class="kb-seg" id="mau03ViewSwitch">
+                  <button type="button" class="kb-seg-btn is-active" id="btnMau03Org" onclick="App.setMau03View('org')">Theo cơ cấu</button>
+                  <button type="button" class="kb-seg-btn" id="btnMau03Rank" onclick="App.setMau03View('rank')">Xếp hạng &amp; Top 20%</button>
+                </div>
+                <button class="btn btn-sm btn-primary" onclick="App.renderMau03()">↻ Làm mới</button>
+                <button class="btn btn-sm btn-success" onclick="App.exportMau03Excel()">📊 Xuất Excel Tổng hợp</button>
+                <button class="btn btn-sm" onclick="App.printMau03()">🖨️ In Tổng hợp</button>
+              </div>
+            </div>
+            <div class="panel-bd">
+              <div class="alert"><b>Luồng phê duyệt &amp; Kiểm soát NĐ 335:</b> Công chức chấm &amp; <b>Gửi LĐ phòng</b> → Lãnh đạo phòng <b>Duyệt/Trả lại</b> → Lãnh đạo KBNN KV <b>Duyệt/Trả lại</b>. Tỷ lệ <b>Hoàn thành xuất sắc</b> khống chế <b>&le; 20%</b> tổng số nhân sự và không chậm nhiệm vụ Trọng tâm / NQ 57-NQ/TW.</div>
+              <div id="mau03CapAlert" class="alert alert-warn hidden" style="margin-bottom:12px"></div>
+              <div class="kpi-dashboard" id="mau03Stats"></div>
+              <div class="toolbar" style="margin-bottom:12px">
+                <input id="mau03Search" type="search" class="form-control" style="max-width:260px" placeholder="Tìm tên, chức vụ, phòng..." oninput="App.filterMau03Table()">
+                <select id="mau03StatusFilter" class="form-control" style="max-width:210px" onchange="App.filterMau03Table()">
+                  <option value="">Tất cả trạng thái</option>
+                  <option value="submitted">Chờ LĐ phòng duyệt</option>
+                  <option value="dept_approved">Chờ Giám đốc duyệt</option>
+                  <option value="region_approved">Đã duyệt chính thức</option>
+                  <option value="draft">Nháp / Chưa gửi</option>
+                </select>
+                <span class="spacer"></span>
+                <span id="mau03CapText" class="kb-meta-inline tabular-nums"></span>
+              </div>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead>
+                    <tr>
+                      <th class="text-center">STT / Hạng</th><th>Họ và tên</th><th>Chức vụ · Phòng</th>
+                      <th class="text-right">T1 %</th><th class="text-right">T2 %</th><th class="text-right">T3 %</th><th class="text-right">TB quý %</th>
+                      <th class="text-right">Điểm NV /70</th><th class="text-right">TC chung /30</th><th class="text-right">Tổng /100</th>
+                      <th>Xếp loại &amp; Điều kiện NĐ 335</th><th>Trạng thái</th><th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mau03Body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-catalog" class="tab-pane">
+          <div class="panel">
+            <div class="panel-hd">
+              <div>
+                <h3>Danh mục vị trí việc làm</h3>
+                <p>Cập nhật VTVL, hệ số và công việc theo Phụ lục / Dmcv — dùng lọc khi chấm điểm</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-sm" onclick="App.downloadTemplateVTVL()">⬇ Mẫu CSV VTVL</button>
+                <button class="btn btn-sm" onclick="App.downloadTemplateCV()">⬇ Mẫu CSV CV</button>
+                <label class="btn btn-sm btn-primary" style="cursor:pointer">Import VTVL
+                  <input type="file" accept=".csv,text/csv" hidden onchange="if(this.files[0])App.importVTVLFile(this.files[0])">
+                </label>
+                <label class="btn btn-sm btn-primary" style="cursor:pointer">Import công việc
+                  <input type="file" accept=".csv,text/csv" hidden onchange="if(this.files[0])App.importCongViecFile(this.files[0])">
+                </label>
+              </div>
+            </div>
+            <div class="panel-bd">
+              <div class="alert">CSV VTVL: <code>maVTVL,tenVTVL,phong,khuVuc,nhom</code> · CSV CV: <code>maCV,maVTVL,nhiemVu,congViec,sanPham,diemCham,nhom</code></div>
+              <h4 style="margin:0 0 8px;color:#0c2340">Vị trí việc làm</h4>
+              <div class="table-wrap" style="margin-bottom:16px">
+                <table class="data">
+                  <thead><tr><th>STT</th><th>Mã VTVL</th><th>Tên VTVL</th><th>Phòng</th><th>Khu vực</th><th>Nhóm</th></tr></thead>
+                  <tbody id="vtvlBody"></tbody>
+                </table>
+              </div>
+              <h4 style="margin:0 0 8px;color:#0c2340">Công việc theo VTVL</h4>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead><tr><th>STT</th><th>Mã CV</th><th>Mã VTVL</th><th>Nhiệm vụ</th><th>Công việc</th><th>Sản phẩm</th><th>Điểm</th></tr></thead>
+                  <tbody id="cvBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-officers" class="tab-pane">
+          <div class="panel">
+            <div class="panel-hd"><div><h3>Nhân sự</h3><p>Danh sách demo / NSD đã seed</p></div></div>
+            <div class="panel-bd">
+              <div class="table-wrap">
+                <table class="data">
+                  <thead><tr><th>STT</th><th>ID</th><th>Họ tên</th><th>Mã CV</th><th>VTVL</th><th>Chức danh</th><th>Phòng</th><th>Ghi chú</th></tr></thead>
+                  <tbody id="officersBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-admin-depts" class="tab-pane">
+          <div id="adminDeptsBody"></div>
+        </div>
+        <div id="tab-admin-users" class="tab-pane">
+          <div id="adminUsersBody"></div>
+        </div>
+        <div id="tab-admin-tools" class="tab-pane">
+          <div id="adminToolsBody"></div>
+        </div>
+
+        <div class="footer-bar">Hệ thống KPI&VTVL - Phiên bản kiểm thử - Bản quyền thuộc Phòng HTGD&CNTT</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="kb8Command" class="kb8-command-backdrop" aria-hidden="true" onclick="if(event.target===this)KB8Command.close()">
+  <section class="kb8-command" role="dialog" aria-modal="true" aria-label="Tìm nhanh chức năng">
+    <div class="kb8-command-search"><span>⌕</span><input id="kb8CommandInput" type="search" placeholder="Tìm chức năng: KPI, nhân sự, báo cáo, VTVL…" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="kb8-command-caption">ĐI ĐẾN CHỨC NĂNG</div>
+    <div id="kb8CommandResults" class="kb8-command-results"></div>
+    <div class="kb8-command-foot"><span>↑ ↓ di chuyển</span><span>Enter mở chức năng</span><span>Ctrl + K mở tìm nhanh</span></div>
+  </section>
+</div>
+
+<div id="workPickerModal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 style="margin:0;font-size:14px">Chọn công việc theo VTVL / phòng</h3>
+      <button class="btn btn-sm" onclick="document.getElementById('workPickerModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body" id="workPickerList"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="document.getElementById('workPickerModal').classList.remove('show')">Hủy</button>
+      <button class="btn btn-primary" onclick="App.applyWorkPicker()">Thêm dòng đã chọn</button>
+    </div>
+  </div>
+</div>
+
+
+<div id="pl2Modal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="max-width:960px">
+    <div class="modal-hd">
+      <div>
+        <strong>Phụ lục II — Chọn công việc theo Đề mục &amp; Nhiệm vụ</strong>
+        <div id="pl2CatalogInfo" class="muted" style="font-size:11px;margin-top:2px">Danh mục chuẩn QĐ 1253/QĐ-BTC</div>
+      </div>
+      <button class="btn btn-sm" onclick="document.getElementById('pl2Modal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="kb-pl2-toolbar">
+        <div class="form-group">
+          <label>Phần / Đề mục (Phụ lục II)</label>
+          <select id="pl2SectionSel" class="form-control" onchange="App.onPl2SectionChange()"></select>
+        </div>
+        <div class="form-group">
+          <label>Nhiệm vụ thuộc đề mục</label>
+          <select id="pl2TaskSel" class="form-control" onchange="App.filterPl2()"></select>
+        </div>
+        <div class="form-group">
+          <label>Tìm từ khóa</label>
+          <input id="pl2Q" class="form-control" placeholder="Tìm nhiệm vụ, công việc, sản phẩm…" oninput="App.filterPl2()">
+        </div>
+      </div>
+      <div class="kb-pl2-actions">
+        <span id="pl2SelectedCount" class="kb-meta-inline tabular-nums">Đã chọn: 0 công việc</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" onclick="App.toggleAllPl2Visible(true)">☑ Chọn tất cả đang lọc</button>
+          <button type="button" class="btn btn-sm" onclick="App.toggleAllPl2Visible(false)">☐ Bỏ chọn</button>
+        </div>
+      </div>
+      <div id="pl2List" style="max-height:430px;overflow:auto"></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="document.getElementById('pl2Modal').classList.remove('show')">Hủy</button>
+      <button class="btn btn-primary" onclick="App.applyPl2Picker()">＋ Thêm các công việc đã chọn vào tháng</button>
+    </div>
+  </div>
+</div>
+
+<div id="xlsxImportModal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-hd">
+      <div>
+        <strong>Import từ tệp Excel chuẩn (.xlsx)</strong>
+        <div class="muted" style="font-size:11px;margin-top:2px">Hỗ trợ Biểu chấm Mẫu 02a / 02b / 02B-CNTT và Phụ lục II (Danh mục tiêu chí đánh giá)</div>
+      </div>
+      <button class="btn btn-sm" onclick="document.getElementById('xlsxImportModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="kb-import-drop">
+        <input id="xlsxFileInput" type="file" accept=".xlsx" onchange="App.onXlsxFileSelected(this)">
+        <span>📄 Chọn tệp <b>.xlsx</b> từ máy tính (VD: <i>Mẫu số 02a.xlsx</i>, <i>02B-CNTT.xlsx</i>, <i>2. Phu luc tieu chi danh gia.xlsx</i>)</span>
+      </label>
+      <div id="xlsxImportPreview" style="margin-top:12px"></div>
+    </div>
+      <div class="modal-ft">
+        <button class="btn" onclick="document.getElementById('xlsxImportModal').classList.remove('show')">Đóng</button>
+        <button id="btnApplyXlsxImport" class="btn btn-primary" disabled onclick="App.applyXlsxImport()">Thực hiện Import</button>
+      </div>
+    </div>
+  </div>
+
+<div id="autoBalanceModal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="max-width:920px">
+    <div class="modal-hd">
+      <div>
+        <strong>Tự động cân đối điểm Quý &amp; Sinh lý do chậm tiến độ</strong>
+        <div id="abModalSub" class="muted" style="font-size:11px;margin-top:2px">Điều chỉnh tự động điểm các tháng trong quý đạt đúng mức % bình quân mong muốn để rà soát trước khi lưu</div>
+      </div>
+      <button class="btn btn-sm" onclick="document.getElementById('autoBalanceModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="kb-ab-grid">
+        <div class="form-group" style="margin:0">
+          <label>Điểm bình quân mong muốn (%)</label>
+          <input id="abTargetPct" type="number" min="10" max="100" step="0.01" value="90" class="form-control">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label>Phạm vi cân đối</label>
+          <select id="abScope" class="form-control">
+            <option value="quarter">Cả Quý (tự động cân đối 3 tháng)</option>
+            <option value="month">Chỉ tháng hiện tại</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button type="button" class="btn btn-primary" style="width:100%" onclick="App.runAutoBalancePreview()">⚡ Tính phương án cân đối</button>
+        </div>
+      </div>
+      <div class="kb-ab-opts">
+        <label><input id="abResetBase" type="checkbox" checked> Tính lại từ mức 100% trước khi cân đối</label>
+        <label><input id="abFillEmpty" type="checkbox" checked> Nếu tháng trong quý chưa có công việc, lấy danh sách từ tháng hiện tại</label>
+        <label><input id="abAllowErr" type="checkbox" checked> Cho phép chấm thêm lỗi chất lượng nếu chỉ tiêu chậm tiến độ chưa đủ</label>
+        <label id="abLeaderOptWrap"><input id="abAllowLeader" type="checkbox" checked> Tinh chỉnh nhẹ cột Lãnh đạo (16–18) để đạt chính xác mốc %</label>
+      </div>
+      <div id="abPreviewBox" style="margin-top:12px">
+        <p class="muted" style="margin:0">Nhập mức điểm bình quân mong muốn (VD: <b>90</b> hoặc <b>89,85</b>) rồi bấm <b>Tính phương án cân đối</b>.</p>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="document.getElementById('autoBalanceModal').classList.remove('show')">Đóng</button>
+      <button id="btnApplyAutoBalance" class="btn btn-success" disabled onclick="App.applyAutoBalance()">✓ Áp dụng phương án cân đối</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/jszip.min.js"></script>
+<script src="js/kb8-excel-io.js"></script>
+<script src="js/vtvl_seed.js"></script>
+<script src="js/pl2_catalog.js"></script>
+<script src="js/criteria.js"></script>
+<script src="js/api.js"></script>
+<script src="js/db.js"></script>
+<script src="js/kb8-workflow-forms.js"></script>
+<script src="js/app.js"></script>
+<script src="js/kb8-enhancements.js"></script>
+</body>
+</html>
